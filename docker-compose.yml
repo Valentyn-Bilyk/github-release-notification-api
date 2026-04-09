@@ -1,0 +1,25 @@
+version: '3.8'
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=github_notifier_user
+      - POSTGRES_PASSWORD=github_password
+      - POSTGRES_DB=github_db
+    ports:
+      - 5432:5432
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  api:
+    build: .
+    ports:
+      - 3000:3000
+    depends_on:
+      - db
+    environment:
+      - PORT=3000
+      - DATABASE_URL=postgresql://github_notifier_user:github_password@db:5432/github_db
+
+volumes:
+  postgres_data:
