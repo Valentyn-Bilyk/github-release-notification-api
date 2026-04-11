@@ -42,6 +42,64 @@ class SubscriptionService {
       client.release();
     }
   }
+
+  async confirmSubscription(token) {
+    const getTokenQuery = `
+      SELECT email, repository
+      FROM tokens
+      WHERE token = $1 AND type = 'confirm' AND expires_at > CURRENT_TIMESTAMP
+    `;
+    const result = await pool.query(getTokenQuery, [token]);
+
+    if (result.rows.length === 0) {
+      const error = new Error('Invalid or expired token');
+      error.status = 404;
+      throw error;
+    }
+
+    const { email, repository } = result.rows[0];
+
+    const client = await pool.connect();
+
+    try {
+      await client.query('BEGIN');
+
+      const updateSubscriptionQuery = `
+        UPDATE subscriptions
+        SET is_active = true
+        WHERE email = $1 AND repository = $2
+      `;
+      await client.query(updateSubscriptionQuery, [email, repository]);
+
+      const deleteTokenQuery = `
+        DELETE FROM tokens
+        WHERE token = $1
+      `;
+      await client.query(deleteTokenQuery, [token]);
+
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async unsubscribe(email, repoPath) {
+    const deleteSubscriptionQuery = `
+      DELETE FROM subscriptions
+      WHERE email = $1 AND repository = $2
+      RETURNING *
+      `;
+    const result = await pool.query(deleteSubscriptionQuery, [email, repoPath]);
+
+    if (result.rows.length === 0) {
+      const error = new Error('Subscription not found');
+      error.status = 404;
+      throw error;
+    }
+  }
 }
 
 module.exports = new SubscriptionService();

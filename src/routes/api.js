@@ -3,5 +3,7 @@ const router = express.Router();
 const subscriptionController = require('../controllers/subscriptionController');
 
 router.post('/subscribe', subscriptionController.subscribeUser);
+router.get('/confirm/:token', subscriptionController.confirmSubscription);
+router.post('/unsubscribe', subscriptionController.unsubscribe);
 
 module.exports = router;
