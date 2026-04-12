@@ -11,6 +11,12 @@ jest.mock('../src/config/db', () => {
   return { pool: mPool };
 });
 
+jest.mock('../src/config/redis', () => ({
+  get: jest.fn(),
+  set: jest.fn(),
+  on: jest.fn(),
+}));
+
 const { pool } = require('../src/config/db');
 const subscriptionService = require('../src/services/subscriptionService');
 

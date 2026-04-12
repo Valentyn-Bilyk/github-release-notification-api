@@ -1,3 +1,5 @@
+const redisClient = require('../config/redis');
+
 class GitHubService {
   validateRepoFormat(repoPath) {
     const regex = /^[\w.-]+\/[\w.-]+$/;
@@ -42,6 +44,13 @@ class GitHubService {
   }
 
   async getLatestRelease(repoPath) {
+    const cacheKey = `github_release:${repoPath}`;
+    const cachedData = await redisClient.get(cacheKey);
+
+    if (cachedData) {
+      return JSON.parse(cachedData);
+    }
+
     const response = await fetch(`https://api.github.com/repos/${repoPath}/releases/latest`, {
       method: 'GET',
       headers: {
@@ -51,10 +60,16 @@ class GitHubService {
     });
 
     if (response.status === 200) {
-      return await response.json();
+      const data = await response.json();
+
+      await redisClient.set(cacheKey, JSON.stringify(data), 'EX', 600);
+
+      return data;
     }
 
     if (response.status === 404) {
+      await redisClient.set(cacheKey, JSON.stringify(null), 'EX', 600);
+
       return null;
     }
 
