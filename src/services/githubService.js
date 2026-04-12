@@ -40,6 +40,32 @@ class GitHubService {
       throw new Error(`Failed to fetch from GitHub: ${error.message}`);
     }
   }
+
+  async getLatestRelease(repoPath) {
+    const response = await fetch(`https://api.github.com/repos/${repoPath}/releases/latest`, {
+      method: 'GET',
+      headers: {
+        'User-Agent': 'github-release-notification-api',
+        Accept: 'application/vnd.github.v3+json',
+      },
+    });
+
+    if (response.status === 200) {
+      return await response.json();
+    }
+
+    if (response.status === 404) {
+      return null;
+    }
+
+    if (response.status === 403 || response.status === 429) {
+      const error = new Error('GitHub API Rate Limit exceeded');
+      error.status = 429;
+      throw error;
+    }
+
+    throw new Error(`GitHub API returned status ${response.status}`);
+  }
 }
 
 module.exports = new GitHubService();
