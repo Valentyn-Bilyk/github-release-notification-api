@@ -4,9 +4,9 @@ class SubscriptionController {
   async subscribeUser(req, res, next) {
     const { email, repository } = req.body;
     try {
-      const token = await subscriptionService.subscribe(email, repository);
+      const tokens = await subscriptionService.subscribe(email, repository);
 
-      res.status(200).json({ message: 'Subscription pending confirmation', token });
+      res.status(200).json({ message: 'Subscription pending', tokens });
     } catch (error) {
       next(error);
     }
@@ -24,11 +24,24 @@ class SubscriptionController {
   }
 
   async unsubscribe(req, res, next) {
-    const { email, repository } = req.body;
+    const { token } = req.params;
     try {
-      await subscriptionService.unsubscribe(email, repository);
-
+      await subscriptionService.unsubscribe(token);
       res.status(200).json({ message: 'Unsubscribed successfully' });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async getSubscriptions(req, res, next) {
+    const { email } = req.query;
+    if (!email) {
+      return res.status(400).json({ error: 'Client Error', message: 'Email query parameter is required' });
+    }
+
+    try {
+      const repos = await subscriptionService.getActiveSubscriptions(email);
+      res.status(200).json({ email, activeSubscriptions: repos });
     } catch (error) {
       next(error);
     }

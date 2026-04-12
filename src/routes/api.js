@@ -4,6 +4,7 @@ const subscriptionController = require('../controllers/subscriptionController');
 
 router.post('/subscribe', subscriptionController.subscribeUser);
 router.get('/confirm/:token', subscriptionController.confirmSubscription);
-router.post('/unsubscribe', subscriptionController.unsubscribe);
+router.get('/unsubscribe/:token', subscriptionController.unsubscribe);
+router.get('/subscriptions', subscriptionController.getSubscriptions);
 
 module.exports = router;
